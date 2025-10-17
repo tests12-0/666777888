@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>მომხმარებელთა მართვა — ლოკალური შენახვა</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: linear-gradient(135deg,#0f172a 0%, #071029 50%, #0b1220 100%);
+    --card:#0f172a;
+    --glass: rgba(255,255,255,0.04);
+    --accent:#7c5cff;
+    --accent-2:#00d4ff;
+    --muted:rgba(255,255,255,0.65);
+    --danger:#ff6b6b;
+    --success:#57dd8c;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:#e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:28px;
+  }
+
+  .container{
+    max-width:1200px;margin:0 auto;display:grid;grid-template-columns:420px 1fr;gap:22px;align-items:start;
+  }
+
+  /* Header */
+  header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .logo{display:flex;gap:14px;align-items:center}
+  .logo .mark{
+    width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));font-weight:800;color:#021026;font-size:20px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.5), inset 0 -6px 24px rgba(255,255,255,0.06);
+  }
+  h1{font-size:18px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+
+  /* Left: form */
+  .card{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px;padding:18px;box-shadow: 0 6px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03);
+  }
+
+  form .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input[type="text"],input[type="email"],select,textarea{
+    width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);
+    background:transparent;color:inherit;font-size:14px;
+  }
+  input::placeholder{color:rgba(255,255,255,0.35)}
+  .full{grid-column:1/-1}
+  .actions{display:flex;gap:10px;align-items:center;margin-top:6px}
+  button.btn{
+    padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    color:#021026;font-weight:700;cursor:pointer;box-shadow:0 8px 20px rgba(124,92,255,0.18);
+  }
+  button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:9px 12px}
+
+  /* Right: search + list */
+  .topbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .search{
+    display:flex;gap:8px;align-items:center;background:var(--glass);padding:10px;border-radius:12px;
+    width:100%;
+  }
+  .search input{background:transparent;border:0;color:inherit;outline: none;font-size:15px}
+  .list{display:grid;gap:12px;max-height:66vh;overflow:auto;padding-right:6px}
+
+  /* user card */
+  .user{
+    display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+  }
+  .avatar{
+    width:56px;height:56px;border-radius:10px;background:linear-gradient(120deg,#1f2a44,#142033);display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:18px;color:var(--accent-2)
+  }
+  .meta{flex:1;min-width:0}
+  .meta h3{margin:0;font-size:15px}
+  .meta p{margin:4px 0 0 0;font-size:13px;color:var(--muted)}
+  .chips{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:12px;color:var(--muted)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .icon-btn{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;cursor:pointer;color:var(--muted)}
+  .danger{border-color:rgba(255,107,107,0.14);color:var(--danger)}
+  .def-flag{background:linear-gradient(90deg,#ff9a9a,#ff6b6b);padding:6px 8px;border-radius:8px;color:#fff;font-weight:700;font-size:13px}
+
+  /* highlight for defaulter */
+  .user.defaulter{box-shadow:0 8px 40px rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.12)}
+  .user.warn{outline:2px solid rgba(255,215,0,0.12)}
+
+  /* modal */
+  .modal-back{position:fixed;inset:0;background:rgba(2,6,23,0.6);display:none;align-items:center;justify-content:center;padding:20px;z-index:40}
+  .modal{background:#071025;border-radius:12px;padding:18px;min-width:320px;max-width:680px;border:1px solid rgba(255,255,255,0.03)}
+  .modal.show{display:flex}
+  .small{font-size:13px;color:var(--muted)}
+  footer{grid-column:1/-1;margin-top:16px;color:var(--muted);font-size:13px;text-align:center}
+
+  @media (max-width:980px){
+    .container{grid-template-columns:1fr; padding:10px}
+    header{flex-direction:column;gap:10px;align-items:flex-start}
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="mark">UM</div>
+        <div>
+          <h1>მომხმარებელთა მართვა</h1>
+          <p class="lead">ლოკალური შენახვა • ძებნა პირადი ნომრით • ლამაზი UI</p>
+        </div>
+      </div>
+      <div class="small">ჯერზე შენახვა: <strong>localStorage</strong></div>
+    </header>
+
+    <!-- Left: Register -->
+    <div class="card">
+      <h2 style="margin-top:0">ახალი მომხმარებელი</h2>
+      <form id="userForm">
+        <div class="row">
+          <div>
+            <label>მეილი</label>
+            <input id="email" type="email" placeholder="your@mail.com" required>
+          </div>
+          <div>
+            <label>როლი</label>
+            <select id="role">
+              <option value="user">მართ 普通 მომხმარებელი</option>
+              <option value="admin">ადმინი</option>
+              <option value="manager">მენეჯერი</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>სახელი</label>
+            <input id="firstName" type="text" placeholder="თამარი" required>
+          </div>
+          <div>
+            <label>გვარი</label>
+            <input id="lastName" type="text" placeholder="გიორგაძე" required>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>პირადი №</label>
+            <input id="personalId" type="text" placeholder="11 ციფრი" required maxlength="11">
+          </div>
+          <div>
+            <label>მობილური</label>
+            <input id="phone" type="text" placeholder="+995 5xx xxx xxx">
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="full">
+            <label>მისამართი</label>
+            <textarea id="address" rows="3" placeholder="ქალაქი, ქუჩა, სახლი..." class="full"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn" type="submit">დარეგისტრირება</button>
+          <button type="button" class="ghost" id="clearAll">ჩანაწერების წაშლა</button>
+          <div style="margin-left:auto;color:var(--muted);font-size:13px">ჩანაწერების რაოდენობა: <span id="count">0</span></div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Right: Search & list -->
+    <div>
+      <div class="topbar">
+        <div class="search">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="opacity:0.8;margin-right:8px"><path d="M21 21l-4.35-4.35" stroke="white" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="11" r="6" stroke="white" stroke-opacity="0.7" stroke-width="1.6"/></svg>
+          <input id="searchInput" placeholder="პირადი ნომრით მოძებნა (ამოღება, რედაქტირება)..." />
+          <button id="searchBtn" class="icon-btn" title="ძებნა">ძებნა</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="showAll" class="ghost">ყველა</button>
+        </div>
+      </div>
+
+      <div class="list card" id="list">
+        <!-- users rendered here -->
+      </div>
+
+      <footer>
+        შეინახული მონაცემები ამოწმდება მხოლოდ ამ ბრაუზერში და ამ მოწყობილობაზე. წაშლა/რედაქტირება მოხსნილია ლოკალურად.
+      </footer>
+    </div>
+  </div>
+
+  <!-- Edit modal -->
+  <div id="modal" class="modal-back" aria-hidden="true">
+    <div class="modal">
+      <h3 style="margin-top:0">რედაქტირება</h3>
+      <form id="editForm">
+        <div style="display:grid;gap:8px">
+          <label>მეილი <input id="e_email" type="email"></label>
+          <label>სახელი <input id="e_firstName" type="text"></label>
+          <label>გვარი <input id="e_lastName" type="text"></label>
+          <label>პირადი № <input id="e_personalId" type="text" maxlength="11" disabled></label>
+          <label>მობილური <input id="e_phone" type="text"></label>
+          <label>მისამართი <textarea id="e_address" rows="3"></textarea></label>
+          <label>როლი <select id="e_role"><option value="user">user</option><option value="admin">admin</option><option value="manager">manager</option></select></label>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+          <button type="button" class="ghost" id="modalClose">გაუქმება</button>
+          <button class="btn" type="submit">შენახვა</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script>
+/*
+  Minimal, readable JS to manage users in localStorage.
+  Key: 'users' => JSON array of user objects:
+  { email, firstName, lastName, personalId, phone, address, role, defCount }
+*/
+
+const STORAGE_KEY = 'users_v1_ge';
+const form = document.getElementById('userForm');
+const listEl = document.getElementById('list');
+const countEl = document.getElementById('count');
+const searchInput = document.getElementById('searchInput');
+const searchBtn = document.getElementById('searchBtn');
+const showAll = document.getElementById('showAll');
+const clearAllBtn = document.getElementById('clearAll');
+
+// modal
+const modal = document.getElementById('modal');
+const modalClose = document.getElementById('modalClose');
+const editForm = document.getElementById('editForm');
+
+function loadUsers(){
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    return JSON.parse(raw);
+  } catch(e){
+    console.error(e);
+    return [];
+  }
+}
+function saveUsers(arr){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+  renderList(arr);
+}
+
+function renderList(users){
+  listEl.innerHTML = '';
+  countEl.textContent = users.length;
+  if(users.length === 0){
+    listEl.innerHTML = '<div style="padding:18px;color:var(--muted)">ჩანაწერები არ არის — დაამატე ახალი მომხმარებელი.</div>';
+    return;
+  }
+  users.forEach(u => {
+    const div = document.createElement('div');
+    div.className = 'user' + (u.defCount && u.defCount >= 4 ? ' defaulter warn' : (u.defCount ? ' defaulter' : ''));
+    const avatarText = (u.firstName?.[0]||'?') + (u.lastName?.[0]||'?');
+    div.innerHTML = `
+      <div class="avatar">${escapeHtml(avatarText)}</div>
+      <div class="meta">
+        <h3>${escapeHtml(u.firstName)} ${escapeHtml(u.lastName)} <span style="font-weight:600;color:var(--muted);font-size:12px">(${escapeHtml(u.role)})</span></h3>
+        <p class="small">${escapeHtml(u.email)} • ${escapeHtml(u.phone || '')}</p>
+        <div class="chips">
+          <div class="chip">პირადი №: ${escapeHtml(u.personalId)}</div>
+          <div class="chip">${escapeHtml(u.address || '')}</div>
+          <div class="chip">მარკირებული: <strong style="margin-left:6px">${u.defCount || 0}</strong></div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="icon-btn" data-action="edit" title="რედაქტირება">✏️</button>
+        <button class="icon-btn danger" data-action="delete" title="წაშლა">🗑️</button>
+        <button class="icon-btn" data-action="def" title="მომხმარებლის დეფაცია (გზის ნიშნული)">🚨</button>
+      </div>
+    `;
+    // attach events
+    div.querySelector('[data-action="edit"]').addEventListener('click',()=> openEdit(u.personalId));
+    div.querySelector('[data-action="delete"]').addEventListener('click',()=> {
+      if(confirm('ნამდვილად წაშლას აპირებთ?')) {
+        deleteUser(u.personalId);
+      }
+    });
+    div.querySelector('[data-action="def"]').addEventListener('click',()=> {
+      toggleDef(u.personalId);
+    });
+
+    listEl.appendChild(div);
+  });
+}
+
+// helper: escape to avoid injecting markup
+function escapeHtml(s){
+  if(!s && s !== 0) return '';
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#039;');
+}
+
+// add user
+form.addEventListener('submit', (ev)=>{
+  ev.preventDefault();
+  const u = {
+    email: document.getElementById('email').value.trim(),
+    role: document.getElementById('role').value,
+    firstName: document.getElementById('firstName').value.trim(),
+    lastName: document.getElementById('lastName').value.trim(),
+    personalId: document.getElementById('personalId').value.trim(),
+    phone: document.getElementById('phone').value.trim(),
+    address: document.getElementById('address').value.trim(),
+    defCount: 0
+  };
+
+  // validation: simple
+  if(!u.email || !u.firstName || !u.lastName || !u.personalId){
+    alert('გთხოვთ დაიმერვა სავალდებულო ველები (მეილი, სახელი, გვარი, პირადი №).');
+    return;
+  }
+  if(!/^\d{11}$/.test(u.personalId)){
+    // Georgian personal ID is 11 digits — gentle validation
+    if(!confirm('პირადი ნომერი არაა 11 ციფრი. გინდათ მაინც გამოიტვირთოს?')) {
+      return;
+    }
+  }
+  const users = loadUsers();
+  // ensure unique personalId
+  if(users.some(x=>x.personalId === u.personalId)){
+    alert('პირადი ნომერი უკვე გამოყენებულია — გთხოვთ გამოიყენოთ უნიკალური პირადი № ან რედაქტიროთ არსებული მომხმარებელი.');
+    return;
+  }
+  users.unshift(u);
+  saveUsers(users);
+  form.reset();
+});
+
+// delete all
+clearAllBtn.addEventListener('click', ()=>{
+  if(confirm('ყველა ჩანაწერის წაშლა შესაძლებელია და ვერ გაიმართება —Proceed?')) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderList([]);
+  }
+});
+
+// search & show all
+searchBtn.addEventListener('click', doSearch);
+showAll.addEventListener('click', ()=> renderList(loadUsers()));
+searchInput.addEventListener('keypress', (e)=>{ if(e.key==='Enter'){ e.preventDefault(); doSearch(); } });
+
+function doSearch(){
+  const q = searchInput.value.trim();
+  if(!q){
+    renderList(loadUsers());
+    return;
+  }
+  const users = loadUsers();
+  const found = users.filter(u => u.personalId.includes(q));
+  if(found.length === 0){
+    listEl.innerHTML = `<div style="padding:18px;color:var(--muted)">ჩანაწერი არ მოიძებნა პირადი ნომრით: <strong>${escapeHtml(q)}</strong></div>`;
+  } else {
+    // when showing search results, include an extra button in each user to "მომხმარებლის დეფაცია" is already present
+    renderList(found);
+  }
+}
+
+// edit
+function openEdit(pid){
+  const users = loadUsers();
+  const u = users.find(x=>x.personalId===pid);
+  if(!u) return alert('მომხმარებელი ვერ მოიძებნა.');
+  document.getElementById('e_email').value = u.email;
+  document.getElementById('e_firstName').value = u.firstName;
+  document.getElementById('e_lastName').value = u.lastName;
+  document.getElementById('e_personalId').value = u.personalId;
+  document.getElementById('e_phone').value = u.phone;
+  document.getElementById('e_address').value = u.address;
+  document.getElementById('e_role').value = u.role;
+  modal.style.display = 'flex';
+  modal.setAttribute('aria-hidden','false');
+  // store editing id on form dataset
+  editForm.dataset.editing = pid;
+}
+modalClose.addEventListener('click', closeModal);
+modal.addEventListener('click', (e)=>{ if(e.target === modal) closeModal(); });
+function closeModal(){
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden','true');
+  delete editForm.dataset.editing;
+}
+
+editForm.addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const id = editForm.dataset.editing;
+  if(!id) return closeModal();
+  const users = loadUsers();
+  const idx = users.findIndex(x=>x.personalId===id);
+  if(idx === -1) return alert('მომხმარებელი ვერ მოიძებნა.');
+  // update
+  users[idx].email = document.getElementById('e_email').value.trim();
+  users[idx].firstName = document.getElementById('e_firstName').value.trim();
+  users[idx].lastName = document.getElementById('e_lastName').value.trim();
+  users[idx].phone = document.getElementById('e_phone').value.trim();
+  users[idx].address = document.getElementById('e_address').value.trim();
+  users[idx].role = document.getElementById('e_role').value;
+  saveUsers(users);
+  closeModal();
+});
+
+// delete user
+function deleteUser(pid){
+  const users = loadUsers().filter(x=>x.personalId !== pid);
+  saveUsers(users);
+}
+
+// toggle defaulter
+function toggleDef(pid){
+  const users = loadUsers();
+  const idx = users.findIndex(x=>x.personalId===pid);
+  if(idx === -1) return alert('მომხმარებელი ვერ მოიძებნა.');
+  users[idx].defCount = (users[idx].defCount || 0) + 1;
+  saveUsers(users);
+  // if hit 4 or more — alert
+  if(users[idx].defCount >= 4){
+    alert('Ეს მომხმარებელი დეფაცირებულია! (დაფიქსირდა ' + users[idx].defCount + '‑ჯერ)');
+  }
+}
+
+// initial render
+renderList(loadUsers());
+
+/* small utility: ensure UI updates when localStorage changed in other tab */
+window.addEventListener('storage', ()=> renderList(loadUsers()));
+</script>
+</body>
+</html>
